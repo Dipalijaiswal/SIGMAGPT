@@ -13,6 +13,7 @@ if (!process.env.GEMINI_API_KEY) {
 const app = express();
 const port = Number(process.env.PORT) || 3000;
 const mongoUri = process.env.MONGODB_URI;
+const mongoDatabase = process.env.MONGODB_DB_NAME || "sigmagpt";
 const allowedOrigins = (process.env.FRONTEND_URL || "http://localhost:5173")
     .split(",")
     .map((origin) => origin.trim().replace(/\/$/, ""))
@@ -33,11 +34,19 @@ app.use(cors({
 app.use(express.json());
 
 app.get("/", (req, res) => {
-    res.json({ status: "ok" });
+    const connected = mongoose.connection.readyState === 1;
+    res.status(connected ? 200 : 503).json({
+        status: connected ? "ok" : "unavailable",
+        database: connected ? "connected" : "disconnected",
+    });
 });
 
 app.get("/health", (req, res) => {
-    res.json({ status: "ok" });
+    const connected = mongoose.connection.readyState === 1;
+    res.status(connected ? 200 : 503).json({
+        status: connected ? "ok" : "unavailable",
+        database: connected ? "connected" : "disconnected",
+    });
 });
 
 app.post("/api/chat", async (req, res) => {
@@ -69,13 +78,27 @@ app.post("/api/chat", async (req, res) => {
 
 async function startServer() {
     try {
-        await mongoose.connect(mongoUri);
-        console.log("Connected to MongoDB.");
+        await mongoose.connect(mongoUri, { dbName: mongoDatabase });
+        console.log(`Connected to MongoDB database "${mongoDatabase}".`);
         app.listen(port, () => {
             console.log(`SIGMAGPT running at http://localhost:${port}`);
         });
-    } catch {
-        console.error("MongoDB connection failed. Check MONGODB_URI, database credentials, and Atlas network access.");
+    } catch (error) {
+        const codes = new Set();
+        const servers = error?.reason?.servers;
+        if (servers && typeof servers.values === "function") {
+            for (const server of servers.values()) {
+                let cause = server.error;
+                for (let depth = 0; cause && depth < 4; depth += 1, cause = cause.cause) {
+                    if (cause.code) codes.add(cause.code);
+                }
+            }
+        }
+        if (error?.code) codes.add(error.code);
+
+        const codeSummary = codes.size ? ` (${Array.from(codes).join(", ")})` : "";
+        console.error(`MongoDB connection failed: ${error?.name || "UnknownError"}${codeSummary}.`);
+        console.error("Check MONGODB_URI, URL-encode special characters in credentials, and verify Atlas network access.");
         process.exitCode = 1;
     }
 }

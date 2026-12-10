@@ -18,7 +18,7 @@ npm install
 npm start
 ```
 
-Set `GEMINI_API_KEY` and `MONGODB_URI` in `Backend/.env`. The frontend is served at `http://localhost:5173`.
+Set `GEMINI_API_KEY` and `MONGODB_URI` in `Backend/.env`. Chat history is stored in the `sigmagpt` database by default; override it with `MONGODB_DB_NAME` if needed. The frontend is served at `http://localhost:5173`.
 
 ## Deploy the backend to Render
 

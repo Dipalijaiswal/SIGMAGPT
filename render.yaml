@@ -12,5 +12,7 @@ services:
         sync: false
       - key: MONGODB_URI
         sync: false
+      - key: MONGODB_DB_NAME
+        value: sigmagpt
       - key: FRONTEND_URL
         sync: false
