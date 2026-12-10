@@ -2,7 +2,7 @@ const form = document.querySelector("#chat-form");
 const input = document.querySelector("#prompt");
 const messages = document.querySelector("#messages");
 const button = form.querySelector("button");
-const apiUrl = "http://localhost:3000/api/chat";
+const apiUrl = `${window.SIGMAGPT_API_URL}/api/chat`;
 
 function addMessage(text, className) {
     const message = document.createElement("article");

@@ -1,6 +1,7 @@
 {
   "type": "module",
   "scripts": {
+    "build": "node build.js",
     "start": "node server.js",
     "dev": "nodemon server.js"
   },
